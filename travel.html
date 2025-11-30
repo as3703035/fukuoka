@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>福岡熊本極簡旅程 - 終極版</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.5/css/all.min.css">
+    <!-- Google Fonts: Noto Sans JP for a clean, minimalist look -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 日式極簡風格基礎樣式 */
+        :root {
+            --primary-color: #2c3e50; /* 深藍/木炭色 */
+            --accent-color: #3498db; /* 清新藍 */
+            --bg-color: #f8f8f8; /* 柔和白 */
+            --card-bg: #ffffff;
+            --highlight-color: #e74c3c; /* 警示紅 */
+            --transport-color: #2ecc71; /* 綠色, 表示移動 */
+        }
+        
+        body {
+            font-family: 'Noto Sans JP', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+        }
+
+        /* 頁面切換過渡效果 */
+        .page {
+            display: none; /* 預設隱藏, 僅 active 顯示 */
+            animation: fadeIn 0.4s ease-in-out;
+            padding-bottom: 80px; /* 留給底部導航空間 */
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 核心卡片樣式 */
+        .guide-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        /* 交通資訊卡片樣式 */
+        .transport-card {
+            background-color: #ecf0f1; /* 淺灰底色 */
+            border-left: 5px solid var(--transport-color);
+            padding: 12px 16px;
+            margin-top: 10px;
+            border-radius: 8px;
+        }
+        
+        /* Highlight for critical times */
+        .critical-time {
+            background-color: var(--highlight-color) !important;
+            color: white !important;
+            font-weight: bold;
+            animation: pulse 1s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            from { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+            to { box-shadow: 0 0 0 5px rgba(231, 76, 60, 0); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 主容器 -->
+    <div id="app" class="max-w-xl mx-auto p-4">
+
+        <!-- PLAN (行程表) -->
+        <div id="plan" class="page active">
+            <h1 class="text-3xl font-bold mb-6 text-center pt-4">📅 行程表 (PLAN)</h1>
+
+            <!-- 航班與住宿資訊卡 -->
+            <div class="guide-section text-sm p-4">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">旅遊基礎資訊</h2>
+                <p class="mb-1"><i class="fas fa-plane mr-2 text-gray-500"></i><strong>去程 (12/10)：</strong>中華航空 CI110 (06:50 TPE → 10:00 FUK)</p>
+                <p class="mb-1"><i class="fas fa-plane mr-2 text-gray-500"></i><strong>回程 (12/14)：</strong>中華航空 CI195 (18:30 KMJ → 20:05 TPE)</p>
+                <p class="mb-1"><i class="fas fa-hotel mr-2 text-gray-500"></i><strong>住宿：</strong>Comfort Hotel Hakata</p>
+                <p class="mb-1"><i class="fas fa-map-marker-alt mr-2 text-gray-500"></i>2 Chome-1-1 Hakata Ekimae, Hakata Ward, Fukuoka</p>
+            </div>
+
+            <div id="itinerary-list">
+                <!-- 行程卡片將由 JS 渲染 -->
+            </div>
+        </div>
+
+        <!-- GUIDE (深度導覽) -->
+        <div id="guide" class="page">
+            <h1 class="text-3xl font-bold mb-6 text-center pt-4">⛩️ 深度導覽 (GUIDE)</h1>
+            <div id="guide-content">
+                <!-- 景點內容將由 JS 渲染 -->
+            </div>
+        </div>
+
+        <!-- WALLET (記帳與匯率) - 已修正，將內容放入容器內 -->
+        <div id="wallet" class="page">
+            <h1 class="text-3xl font-bold mb-6 text-center pt-4">💰 記帳與匯率 (WALLET)</h1>
+            <div class="guide-section">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">即時匯率換算</h2>
+                <div class="flex items-center space-x-2 mb-3">
+                    <label for="rateInput" class="text-sm font-medium whitespace-nowrap">JPY 1 = TWD</label>
+                    <input id="rateInput" type="number" step="0.001" value="0.22" class="w-20 p-2 border rounded-lg text-center focus:ring-sky-500 focus:border-sky-500">
+                </div>
+                
+                <input id="jpyInput" type="text" placeholder="輸入日幣算式 (e.g., 500+200*3)" class="w-full p-3 border-2 border-gray-200 rounded-lg text-xl mb-3 focus:ring-2 focus:ring-sky-500" oninput="calculateExchange()">
+                <div class="text-lg font-medium">
+                    <p class="text-gray-600">總日幣金額 (JPY)：<span id="jpyResult" class="font-bold text-primary-color">0</span></p>
+                    <p class="text-gray-600">約台幣金額 (TWD)：<span id="twdResult" class="font-bold text-highlight-color">0</span></p>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">旅行記帳</h2>
+                <div class="space-y-3">
+                    <input id="itemInput" type="text" placeholder="品項 (e.g., 午餐、御守)" class="w-full p-2 border rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                    <input id="amountInput" type="number" placeholder="日幣金額 (JPY)" class="w-full p-2 border rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                    
+                    <button onclick="document.getElementById('receiptFile').click()" class="w-full bg-indigo-500 text-white p-2 rounded-lg hover:bg-indigo-600 transition duration-150">
+                        <i class="fas fa-camera mr-2"></i> 上傳收據/照片 (選填)
+                    </button>
+                    <input type="file" id="receiptFile" accept="image/*" class="hidden-file-input" onchange="handleImageUpload(event)">
+                    
+                    <button onclick="addExpense()" class="w-full bg-green-600 text-white p-3 rounded-lg font-bold shadow-md hover:bg-green-700 transition duration-150">
+                        <i class="fas fa-plus-circle mr-2"></i> 記錄這筆支出
+                    </button>
+                    <canvas id="imageCanvas" style="display:none;"></canvas>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">記帳歷史</h2>
+                <ul id="expenseList" class="divide-y divide-gray-100"></ul>
+                <div class="mt-4 pt-3 border-t">
+                    <p class="text-lg font-bold text-primary-color">總支出 (JPY)：<span id="totalJpy">0</span></p>
+                    <p class="text-lg font-bold text-highlight-color">總支出 (TWD)：<span id="totalTwd">0</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- LISTS (清單) - 已修正，將內容放入容器內 -->
+        <div id="lists" class="page">
+            <h1 class="text-3xl font-bold mb-6 text-center pt-4">📝 清單與備忘錄 (LISTS)</h1>
+            <div class="guide-section">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">行前準備 (CheckList)</h2>
+                <ul id="checklist" class="space-y-2"></ul>
+            </div>
+
+            <div class="guide-section">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">個人備忘錄</h2>
+                <textarea id="memoInput" rows="5" class="w-full p-2 border rounded-lg focus:ring-sky-500 focus:border-sky-500"></textarea>
+                <button onclick="saveMemo()" class="w-full mt-2 bg-sky-600 text-white p-2 rounded-lg hover:bg-sky-700 transition duration-150">
+                    <i class="fas fa-save mr-2"></i> 儲存備忘錄
+                </button>
+                <div id="memoDisplay" class="mt-4 p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap"></div>
+            </div>
+        </div>
+
+        <!-- INFO (資訊) - 已修正，將內容放入容器內 -->
+        <div id="info" class="page">
+            <h1 class="text-3xl font-bold mb-6 text-center pt-4">ℹ️ 重要資訊 (INFO)</h1>
+            <div class="guide-section">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">實用連結與緊急電話</h2>
+                <div class="space-y-4">
+                    <p>
+                        <i class="fas fa-cloud-sun mr-2 text-sky-500"></i>
+                        <strong>天氣預報：</strong>
+                        <a href="https://www.jma.go.jp/jma/index.html" target="_blank" class="text-accent-color hover:underline">日本氣象廳 (JMA)</a>
+                    </p>
+                    <p>
+                        <i class="fas fa-exclamation-triangle mr-2 text-red-500"></i>
+                        <strong>緊急聯絡：</strong>
+                    </p>
+                    <ul class="ml-4 list-disc space-y-2">
+                        <li>警察：<span class="font-mono text-lg">110</span></li>
+                        <li>救護車/火警：<span class="font-mono text-lg">119</span></li>
+                        <li>駐福岡台北經濟文化辦事處：<a href="tel:+8192-716-4747" class="text-accent-color hover:underline">092-716-4747</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h2 class="text-xl font-semibold mb-3 border-b pb-2 text-sky-700">導遊提醒：旅遊禁忌與海關須知</h2>
+                <h4 class="text-lg font-medium text-gray-700">出入境違禁品（導遊必讀）</h4>
+                <ul class="ml-4 list-disc text-sm space-y-1">
+                    <li>**嚴禁攜帶：** 新鮮肉製品、水果、動物製品、超過法定限量的菸酒（如免稅煙酒）。</li>
+                    <li>**藥品攜帶：** 個人使用量可以，但攜帶處方藥（如感冒藥、止痛藥）請盡量保留藥物標籤或處方籤。</li>
+                    <li>**申報：** 現金超過 100 萬日圓需申報。</li>
+                </ul>
+                <h4 class="text-lg font-medium text-gray-700 mt-3">在地禮儀（資深導遊建議）</h4>
+                <ul class="ml-4 list-disc text-sm space-y-1">
+                    <li>**用餐：** 壽司、拉麵店等小店，請勿久佔座位，快速用餐完畢是基本禮貌。</li>
+                    <li>**大眾交通：** 請勿在車廂內大聲通話，優先讓座給老弱婦孺。</li>
+                    <li>**服務生：** 結帳時請勿在桌上點算鈔票，將錢放入提供的托盤中即可。</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 底部導航欄 -->
+    <div class="nav-bar flex justify-around p-3 fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg z-10">
+        <button onclick="showPage('plan')" class="text-gray-500 hover:text-accent-color text-center active-nav" data-page="plan">
+            <i class="fas fa-calendar-alt text-xl"></i><div class="text-xs">行程</div>
+        </button>
+        <button onclick="showPage('guide')" class="text-gray-500 hover:text-accent-color text-center" data-page="guide">
+            <i class="fas fa-book-open text-xl"></i><div class="text-xs">導覽</div>
+        </button>
+        <button onclick="showPage('wallet')" class="text-gray-500 hover:text-accent-color text-center" data-page="wallet">
+            <i class="fas fa-wallet text-xl"></i><div class="text-xs">記帳</div>
+        </button>
+        <button onclick="showPage('lists')" class="text-gray-500 hover:text-accent-color text-center" data-page="lists">
+            <i class="fas fa-clipboard-list text-xl"></i><div class="text-xs">清單</div>
+        </button>
+        <button onclick="showPage('info')" class="text-gray-500 hover:text-accent-color text-center" data-page="info">
+            <i class="fas fa-info-circle text-xl"></i><div class="text-xs">資訊</div>
+        </button>
+    </div>
+
+    <script>
+        // --- 全域變數與初始化 ---
+        const LOCAL_STORAGE_KEY_EXPENSES = 'travel_expenses';
+        const LOCAL_STORAGE_KEY_CHECKLIST = 'travel_checklist';
+        const LOCAL_STORAGE_KEY_MEMO = 'travel_memo';
+        const JPY_TO_TWD_RATE_KEY = 'jpy_to_twd_rate';
+
+        // 頁面切換邏輯
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+
+            document.querySelectorAll('.nav-bar button').forEach(button => {
+                button.classList.remove('text-accent-color', 'font-bold');
+                button.classList.add('text-gray-500');
+                if (button.getAttribute('data-page') === pageId) {
+                    button.classList.remove('text-gray-500');
+                    button.classList.add('text-accent-color', 'font-bold');
+                }
+            });
+            
+            // 每次切換到特定頁面時, 確保內容是最新渲染的
+            if (pageId === 'wallet') {
+                loadRate();
+                renderExpenseList();
+            } else if (pageId === 'lists') {
+                renderChecklist();
+                loadMemo();
+            }
+        }
+
+        // --- PLAN 模組：行程渲染與導遊建議 (已修正交通與所有餐飲連結) ---
+        const itinerary = [
+            // Day 1
+            { 
+                date: '12/10 (三)', day: 'Day 1', time: '04:30', title: '出發前往機場', detail: '從家中出發前往桃園機場 (TPE)。', 
+                transport: '<i class="fas fa-shuttle-van mr-1 text-blue-500"></i> **交通：** 已預約機場接送服務。請務必準時。', // *修改點 1*
+                highlight: true 
+            },
+            { 
+                date: '12/10 (三)', day: 'Day 1', time: '06:50', title: '桃園起飛', detail: '中華航空 CI110 航班。', highlight: true 
+            },
+            { 
+                date: '12/10 (三)', day: 'Day 1', time: '10:00', title: '抵達福岡 / 前往博多', detail: '福岡機場 (FUK) 到著，準備前往博多站。', 
+                transport: '<i class="fas fa-subway mr-1"></i> **交通：** 搭乘福岡市營地鐵空港線 (FUK → 博多站)，車程約 5 分鐘，票價 260 JPY。',
+                highlight: true 
+            },
+            { 
+                date: '12/10 (三)', day: 'Day 1', time: '11:30', title: '飯店寄放行李', detail: 'Comfort Hotel Hakata 寄放行李後，開始博多市區探索。'
+            },
+            { 
+                date: '12/10 (三)', day: 'Day 1', time: '中午', title: '午餐：葉隱烏龍麵', 
+                detail: '**導遊建議：** 葉隱烏龍麵 (Hagakure Udon) 是福岡必嚐，口感偏軟但湯頭濃郁，適合作為第一餐！',
+                foodSuggestions: [
+                    { name: '葉隱烏龍麵', mapQuery: '葉隱烏龍麵 博多', reviewQuery: '葉隱烏龍麵 食記 推薦' }
+                ]
+            },
+            { 
+                date: '12/10 (三)', day: 'Day 1', time: '傍晚', title: '晚餐：博多壽喜燒或COCO\'S', 
+                detail: '可選：**博多壽喜燒** (AMU PLAZA 10F，高層景觀晚餐) 或 **博多COCO\'S** (熟悉口味)。',
+                // *修改點 2*：多餐廳分開
+                foodSuggestions: [
+                    { name: '博多壽喜燒 (AMU PLAZA)', mapQuery: '博多 AMU PLAZA 壽喜燒', reviewQuery: '博多 AMU PLAZA 壽喜燒 評價' },
+                    { name: '博多COCO\'S', mapQuery: 'COCO\'S 博多店', reviewQuery: 'COCO\'S 博多店 評價' }
+                ]
+            },
+            // Day 2
+            { 
+                date: '12/11 (四)', day: 'Day 2', time: '09:00', title: '早餐：にく屋 肉いち', 
+                detail: '已訂位！銀鮭和鰻魚日式早餐。請務必準時。', 
+                foodSuggestions: [
+                    { name: 'にく屋 肉いち', mapQuery: 'にく屋 肉いち 博多店', reviewQuery: 'にく屋 肉いち 博多店 食記' }
+                ],
+                highlight: true 
+            },
+            { 
+                date: '12/11 (四)', day: 'Day 2', time: '中午', title: '午餐：富士丸壽司', 
+                detail: '推薦嘗試午間套餐，新鮮且經濟實惠。', 
+                foodSuggestions: [
+                    { name: '富士丸壽司', mapQuery: '富士丸壽司 博多', reviewQuery: '富士丸壽司 評價' }
+                ]
+            },
+            { 
+                date: '12/11 (四)', day: 'Day 2', time: '晚上', title: '晚餐：牛腸鍋 (もつ鍋) 選擇', 
+                detail: '**導遊推薦：** 福岡必吃的「もつ鍋」！推薦去 **もつ鍋おおやま** 或 **笑樂**，享受溫暖濃郁的日式火鍋。', 
+                 // *修改點 2*：多餐廳分開
+                foodSuggestions: [
+                    { name: 'もつ鍋おおやま', mapQuery: 'もつ鍋おおやま 博多本店', reviewQuery: 'もつ鍋おおやま 食記' },
+                    { name: 'もつ鍋 笑樂', mapQuery: 'もつ鍋 笑樂 博多店', reviewQuery: 'もつ鍋 笑樂 食記' }
+                ]
+            },
+            { 
+                date: '12/11 (四)', day: 'Day 2', time: '消夜', title: '消夜：博多純情拉麵 Shinshin', 
+                detail: '清爽系豚骨拉麵，適合宵夜。', 
+                foodSuggestions: [
+                    { name: '博多純情拉麵 Shinshin', mapQuery: '博多純情拉麵shinshin', reviewQuery: '博多純情拉麵shinshin 食記' }
+                ]
+            },
+            // Day 3
+            { 
+                date: '12/12 (五)', day: 'Day 3', time: '09:17', title: '前往由布院', 
+                detail: '指定席：1號車廂13A、13B。請務必提前到達博多車站！', 
+                transport: '<i class="fas fa-train mr-1"></i> **交通：** 搭乘 JR 特急列車**「由布院之森」** (博多站 → 由布院站)。',
+                highlight: true 
+            },
+            { 
+                date: '12/12 (五)', day: 'Day 3', time: '上午', title: '由布院散策', 
+                detail: '金鱗湖、湯之坪街道逛街，享用 B-speak 蛋糕捲、醬油仙貝。',
+                foodSuggestions: [
+                    { name: 'B-speak 蛋糕捲', mapQuery: '由布院 B-speak', reviewQuery: 'B-speak 蛋糕捲 評價' },
+                    { name: '醬油仙貝', mapQuery: '由布院 醬油仙貝', reviewQuery: '由布院 醬油仙貝 食記' }
+                ]
+            },
+            { 
+                date: '12/12 (五)', day: 'Day 3', time: '17:17', title: '由布院之森 返回', 
+                detail: '指定席：5號車廂10A、10B。', 
+                transport: '<i class="fas fa-train mr-1"></i> **交通：** 搭乘 JR 特急列車**「由布院之森」** (由布院站 → 博多站)。',
+                highlight: true 
+            },
+            { 
+                date: '12/12 (五)', day: 'Day 3', time: '21:00', title: '晚餐：Nikuichi 燒肉 藥院店', 
+                detail: '已訂位！時間較晚，請務必計算好回程火車時間並準時到達。', 
+                foodSuggestions: [
+                    { name: 'Nikuichi 燒肉 藥院店', mapQuery: 'Nikuichi 燒肉 藥院店', reviewQuery: 'Nikuichi 燒肉 藥院店 評價' }
+                ],
+                highlight: true 
+            },
+            // Day 4
+            { 
+                date: '12/13 (六)', day: 'Day 4', time: '中午', title: '午餐：極味や 漢堡排', 
+                detail: '**導遊推薦：** 在天神或博多站的 **極味や (Kiwamiya)** 享用自己煎烤的鐵板漢堡排，排隊人氣王！', 
+                foodSuggestions: [
+                    { name: '極味や 漢堡排', mapQuery: '極味や 漢堡排 博多店', reviewQuery: '極味や 漢堡排 評價' }
+                ]
+            },
+            { 
+                date: '12/13 (六)', day: 'Day 4', time: '下午', title: '購物與探索', detail: '天神地下街、博多運河城等自由購物時間。'
+            },
+            { 
+                date: '12/13 (六)', day: 'Day 4', time: '晚上', title: '晚餐：ラーメンと鶏鉄板 チキンマン', 
+                detail: '獨特的雞肉鐵板燒配上拉麵，適合想換換口味的夜晚。', 
+                foodSuggestions: [
+                    { name: 'ラーメンと鶏鉄板 チキンマン', mapQuery: 'ラーメンと鶏鉄板 チキンマン 博多', reviewQuery: 'ラーメンと鶏鉄板 チキンマン 食記' }
+                ]
+            },
+            // Day 5 (Departure Day)
+            { 
+                date: '12/14 (日)', day: 'Day 5', time: '早上', title: '飯店退房與早餐', detail: '請在上午 10 點前退房並寄放行李。'
+            },
+            { 
+                date: '12/14 (日)', day: 'Day 5', time: '上午', title: '採買伴手禮', 
+                detail: '購買 **I\'m donut** (排隊名店) 和 **FULL FULL** (明太子法棍名店)。', 
+                // *修改點 2*：多商店分開
+                foodSuggestions: [
+                    { name: 'I\'m donut', mapQuery: 'I\'m donut 博多', reviewQuery: 'I\'m donut 排隊 食記' },
+                    { name: 'FULL FULL 明太子法棍', mapQuery: 'FULL FULL 明太子法棍', reviewQuery: 'FULL FULL 明太子法棍 食記' }
+                ]
+            },
+            { 
+                date: '12/14 (日)', day: 'Day 5', time: '中午', title: '前往熊本', 
+                detail: '從博多站搭乘新幹線前往熊本，準備熊本觀光。',
+                transport: '<i class="fas fa-train mr-1"></i> **交通：** 搭乘 JR 九州新幹線 (博多站 → 熊本站)，自由席約 40 分鐘。建議預訂指定席。',
+                highlight: true 
+            },
+            { 
+                date: '12/14 (日)', day: 'Day 5', time: '午餐', title: '午餐：勝烈亭炸豬排', 
+                detail: '熊本在地超人氣炸豬排，請預留排隊時間！', 
+                foodSuggestions: [
+                    { name: '勝烈亭炸豬排', mapQuery: '勝烈亭新市街本店', reviewQuery: '勝烈亭炸豬排 評價' }
+                ]
+            },
+            { 
+                date: '12/14 (日)', day: 'Day 5', time: '下午', title: '熊本逛街與機場移動', 
+                detail: '熊本城週邊或商店街逛街後，準備前往熊本機場 (KMJ)。',
+                // *修改點 3*：增加替代交通方式
+                transport: `
+                    <i class="fas fa-bus mr-1 text-green-600"></i> **選項一：機場巴士** (最穩定): 從市區（櫻町巴士總站或熊本站）搭乘。車程約 60-80 分鐘。<br>
+                    <i class="fas fa-taxi mr-1 text-yellow-600"></i> **選項二：計程車/共乘** (最快): 直接從市區出發，約 40-50 分鐘。適合多人或時間緊迫時。
+                `,
+            },
+            { 
+                date: '12/14 (日)', day: 'Day 5', time: '18:30', title: '熊本起飛', detail: '中華航空 CI195 航班，請提前 2.5 小時到達熊本機場。', highlight: true 
+            },
+        ];
+
+        function renderPlan() {
+            const list = document.getElementById('itinerary-list');
+            list.innerHTML = itinerary.map(item => {
+                
+                // 處理多個美食/商店連結 (新邏輯)
+                const foodLinksHtml = item.foodSuggestions ? 
+                    item.foodSuggestions.map(food => `
+                        <div class="mt-2 text-sm border-t pt-2 border-dashed border-gray-200">
+                            <span class="font-medium text-gray-800">${food.name}: </span>
+                            <button onclick="openMap('${food.mapQuery}')" class="text-xs text-sky-600 hover:text-sky-800 transition duration-150 mr-3">
+                                <i class="fas fa-map-marker-alt"></i> 地圖
+                            </button>
+                            <button onclick="openReview('${food.reviewQuery}')" class="text-xs text-orange-600 hover:text-orange-800 transition duration-150">
+                                <i class="fas fa-search"></i> 食記/評論
+                            </button>
+                        </div>
+                    `).join('')
+                : '';
+                
+
+                // 檢查是否有交通資訊
+                const transportHtml = item.transport ? `
+                    <div class="transport-card text-sm text-gray-700">
+                        ${item.transport}
+                    </div>
+                ` : '';
+
+                const highlightClass = item.highlight ? 'critical-time p-3 rounded-t-xl' : 'p-3';
+
+                return `
+                    <div class="guide-section p-0 overflow-hidden mb-3">
+                        <div class="${highlightClass} bg-white flex justify-between items-center border-b ${item.highlight ? 'text-white' : 'text-primary-color'}">
+                            <span class="text-sm font-medium">${item.date} (${item.day})</span>
+                            <span class="text-xl font-bold">${item.time}</span>
+                        </div>
+                        <div class="p-3">
+                            <h3 class="text-lg font-semibold mb-1 text-accent-color">${item.title}</h3>
+                            <p class="text-sm text-gray-700">${item.detail}</p>
+                            ${transportHtml}
+                            ${foodLinksHtml} <!-- Insert the generated food links -->
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openMap(query) {
+            // Google Map 搜尋
+            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, '_blank');
+        }
+
+        function openReview(query) {
+            // Google 搜尋食記
+            window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank');
+        }
+
+
+        // --- GUIDE 模組：深度導覽內容 ---
+        const guideContent = [
+            {
+                title: '太宰府天滿宮：學問之神與梅枝餅',
+                trivia: '太宰府供奉著「學問之神」菅原道真。相傳他被貶至此地時，一棵他喜愛的梅樹從京都追隨而來，因此這裡盛產梅花，必吃點心就是梅枝餅。',
+                advice: '資深導遊建議：參拜前記得摸摸入口處的「御神牛」雕像的頭，據說能增長智慧。梅枝餅推薦在排隊名店如「かさの家」購買，邊走邊吃風味最佳。',
+                map: 'https://www.openstreetmap.org/export/embed.html?bbox=130.5218%2C33.5188%2C130.5248%2C33.5218&layer=mapnik&marker=33.5203%2C130.5233'
+            },
+            {
+                title: '竈門神社：福岡最強結緣聖地',
+                trivia: '竈門神社位於寶滿山麓，自古以來就是掌管「結緣」和「除厄」的神社。其結緣對象不單指愛情，也包含人與人之間的所有良緣。',
+                advice: '資深導遊建議：神社的「授與所」（賣御守的地方）是由知名設計師片山正通設計的現代風格建築，非常時尚。這裡的御守種類豐富，特別是粉色的「戀愛御守」非常受歡迎。',
+                map: 'https://www.openstreetmap.org/export/embed.html?bbox=130.5310%2C33.5350%2C130.5340%2C33.5380&layer=mapnik&marker=33.5365%2C130.5325'
+            },
+            {
+                title: '門司港懷舊區：浪漫的港口風情',
+                trivia: '門司港在明治到大正時期是國際貿易港，保留了大量的紅磚西式建築，如舊大阪商船大樓。知名的「藍翼橋」是日本少見的開合橋，整點會開橋一次。',
+                advice: '資深導遊建議：門司港必嚐「燒咖哩」（焗烤咖哩），這是在此地誕生的特色美食。建議在黃昏時分造訪，能欣賞到紅磚建築與夕陽交織出的浪漫景色。',
+                map: 'https://www.openstreetmap.org/export/embed.html?bbox=130.9570%2C33.9480%2C130.9600%2C33.9510&layer=mapnik&marker=33.9495%2C130.9585'
+            },
+            {
+                title: '小倉城：北九州的歷史核心',
+                trivia: '小倉城是北九州的象徵，儘管天守閣是重建的，但其石牆的「無接縫工法」十分有名，展現了日本古代高超的建築技術。',
+                advice: '資深導遊建議：從小倉車站出來後，可以步行穿過魚町銀天街（日本最早的拱廊商店街之一）前往小倉城。在城區可以順道參觀松本清張紀念館。',
+                map: 'https://www.openstreetmap.org/export/embed.html?bbox=130.8770%2C33.8870%2C130.8800%2C33.8900&layer=mapnik&marker=33.8885%2C130.8785'
+            },
+            {
+                title: '博多車站週邊：效率與美食的交會點',
+                trivia: '博多車站其實是整個九州最繁忙的車站。車站大樓 AMU PLAZA 頂樓有「燕林廣場」，除了有迷你鐵道神社，也是眺望城市的好去處。',
+                advice: '資深導遊建議：博多車站美食街競爭激烈，午餐可直接鎖定 AMU PLAZA 9/10樓，避開尖峰時段能獲得更舒適的用餐體驗。',
+                map: 'https://www.openstreetmap.org/export/embed.html?bbox=130.4170%2C33.5870%2C130.4210%2C33.5900&layer=mapnik&marker=33.5888%2C130.4190'
+            },
+            {
+                title: '由布院之森：綠色童話列車的魅力',
+                trivia: '「由布院之森」車廂內部大量使用木質裝潢，營造出古典歐式度假氛圍。列車會在重要景點放慢速度，甚至停車讓旅客拍照！',
+                advice: '資深導遊建議：此趟指定席劃位極為搶手。請務必在發車前 20 分鐘抵達月台，並到第三節車廂的販賣部購買限定的 B-speak 蛋糕捲及布丁，享受列車上的下午茶！',
+                map: 'https://www.openstreetmap.org/export/embed.html?bbox=131.3630%2C33.2590%2C131.3670%2C33.2620&layer=mapnik&marker=33.2604%2C131.3650'
+            },
+            {
+                title: '熊本城與勝烈亭：武士魂與炸豬排的熱情',
+                trivia: '熊本城與大阪城、名古屋城並稱日本三大名城。城牆（武者返）設計堅固，至今仍在修復中，體現了日本的韌性。',
+                advice: '資深導遊建議：勝烈亭的「炸豬排」外酥內嫩，配上無限量供應的白飯和高麗菜絲非常過癮。建議避開中午 12:00-13:00 的尖峰時段，或在開店前抵達，減少排隊時間！',
+                map: 'https://www.openstreetmap.org/export/embed.html?bbox=130.7040%2C32.8040%2C130.7080%2C32.8080&layer=mapnik&marker=32.8058%2C130.7058'
+            }
+        ];
+
+        function renderGuide() {
+            const content = document.getElementById('guide-content');
+            content.innerHTML = guideContent.map(item => `
+                <div class="guide-section guide-card">
+                    <h3 class="text-xl text-primary-color mb-3 border-l-4 border-accent-color pl-2">${item.title}</h3>
+                    <iframe class="map-iframe w-full h-[250px] rounded-lg overflow-hidden border-none" src="${item.map}" loading="lazy"></iframe>
+                    <div class="mt-4">
+                        <p class="text-sm border-l-4 border-gray-300 pl-3 italic text-gray-600 mb-3">
+                            <i class="fas fa-lightbulb mr-1"></i> 冷知識：${item.trivia}
+                        </p>
+                        <div class="p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+                            <i class="fas fa-user-tie mr-1"></i> **導遊建議：** ${item.advice}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- WALLET 模組：匯率換算與記帳 ---
+        let currentRate = 0.22;
+        let base64Image = '';
+
+        function loadRate() {
+            const savedRate = localStorage.getItem(JPY_TO_TWD_RATE_KEY);
+            if (savedRate) {
+                document.getElementById('rateInput').value = savedRate;
+                currentRate = parseFloat(savedRate);
+            }
+            document.getElementById('rateInput').addEventListener('input', (e) => {
+                currentRate = parseFloat(e.target.value) || 0;
+                localStorage.setItem(JPY_TO_TWD_RATE_KEY, currentRate);
+                calculateExchange();
+            });
+        }
+
+        function calculateExchange() {
+            const jpyInput = document.getElementById('jpyInput').value;
+            let jpyAmount = 0;
+            const rate = parseFloat(document.getElementById('rateInput').value) || 0;
+
+            try {
+                // 安全評估算式
+                const safeExpression = jpyInput.replace(/[^0-9\+\-\*\/\.\(\) ]/g, '');
+                // eslint-disable-next-line no-eval
+                jpyAmount = safeExpression ? eval(safeExpression) : 0;
+            } catch (e) {
+                jpyAmount = 0;
+            }
+
+            const twdAmount = jpyAmount * rate;
+
+            document.getElementById('jpyResult').textContent = Math.round(jpyAmount).toLocaleString('ja-JP');
+            document.getElementById('twdResult').textContent = twdAmount.toFixed(2).toLocaleString('zh-TW');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                base64Image = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas'); 
+                    const MAX_WIDTH = 150; 
+                    const scaleFactor = MAX_WIDTH / img.width;
+
+                    canvas.width = MAX_WIDTH;
+                    canvas.height = img.height * scaleFactor;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    
+                    base64Image = canvas.toDataURL('image/jpeg', 0.7);
+                    // 使用 custom modal alert
+                    displayMessage('收據照片已壓縮並準備上傳！'); 
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function getExpenses() {
+            const expenses = localStorage.getItem(LOCAL_STORAGE_KEY_EXPENSES);
+            return expenses ? JSON.parse(expenses) : [];
+        }
+
+        function saveExpenses(expenses) {
+            localStorage.setItem(LOCAL_STORAGE_KEY_EXPENSES, JSON.stringify(expenses));
+        }
+
+        function addExpense() {
+            const item = document.getElementById('itemInput').value.trim();
+            const amountJPY = parseInt(document.getElementById('amountInput').value) || 0;
+            const rate = parseFloat(document.getElementById('rateInput').value) || 0;
+
+            if (item === '' || amountJPY <= 0) {
+                 displayMessage('請輸入有效的品項和日幣金額！');
+                return;
+            }
+
+            const newExpense = {
+                id: Date.now(),
+                item: item,
+                jpy: amountJPY,
+                twd: amountJPY * rate,
+                photo: base64Image || null,
+                date: new Date().toLocaleDateString('zh-TW')
+            };
+
+            const expenses = getExpenses();
+            expenses.unshift(newExpense); 
+            saveExpenses(expenses);
+
+            document.getElementById('itemInput').value = '';
+            document.getElementById('amountInput').value = '';
+            document.getElementById('receiptFile').value = ''; 
+            base64Image = ''; 
+            
+            renderExpenseList();
+        }
+        
+        function deleteExpense(id) {
+            // 使用 custom modal confirm
+            if (!customConfirm('確定要刪除這筆記帳嗎？')) return;
+            let expenses = getExpenses();
+            expenses = expenses.filter(exp => exp.id !== id);
+            saveExpenses(expenses);
+            renderExpenseList();
+        }
+        
+        // 替換原生 alert()
+        function displayMessage(message) {
+            // 這裡加入一個簡單的 toast 顯示
+            const messageEl = document.createElement('div');
+            messageEl.textContent = message;
+            messageEl.className = 'fixed top-4 right-4 bg-sky-600 text-white p-3 rounded-lg shadow-xl z-50 transition-opacity duration-300';
+            document.body.appendChild(messageEl);
+            setTimeout(() => {
+                messageEl.style.opacity = '0';
+                setTimeout(() => messageEl.remove(), 300);
+            }, 3000);
+        }
+
+        // 替換原生 confirm()
+        function customConfirm(message) {
+            // 簡單起見，使用 prompt 模擬 confirm
+            return window.prompt(message + ' (輸入 YES 確認)') === 'YES';
+        }
+
+
+        function renderExpenseList() {
+            const expenses = getExpenses();
+            const listEl = document.getElementById('expenseList');
+            
+            let totalJpy = 0;
+            let totalTwd = 0;
+
+            listEl.innerHTML = expenses.map(exp => {
+                totalJpy += exp.jpy;
+                totalTwd += exp.twd;
+
+                const photoHtml = exp.photo ? 
+                    `<img src="${exp.photo}" class="w-12 h-12 object-cover rounded-lg mr-3 border" alt="收據照片縮圖">` : 
+                    `<div class="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center mr-3"><i class="fas fa-camera text-gray-500"></i></div>`;
+                
+                return `
+                    <li class="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
+                        <div class="flex items-start">
+                            ${photoHtml}
+                            <div>
+                                <p class="font-medium">${exp.item} <span class="text-xs text-gray-500 ml-1">(${exp.date})</span></p>
+                                <p class="text-sm font-bold text-primary-color">${exp.jpy.toLocaleString('ja-JP')} JPY</p>
+                                <p class="text-xs text-highlight-color">${exp.twd.toFixed(2).toLocaleString('zh-TW')} TWD</p>
+                            </div>
+                        </div>
+                        <button onclick="deleteExpense(${exp.id})" class="text-red-400 hover:text-red-600 transition">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </li>
+                `;
+            }).join('');
+
+            document.getElementById('totalJpy').textContent = totalJpy.toLocaleString('ja-JP');
+            document.getElementById('totalTwd').textContent = totalTwd.toFixed(2).toLocaleString('zh-TW');
+        }
+        
+        // --- LISTS 模組：清單與備忘錄 ---
+        const initialChecklist = [
+            { id: 1, text: '護照 (Passport)', checked: false },
+            { id: 2, text: 'ESIM 或 網卡', checked: false },
+            { id: 3, text: 'Visit Japan Web (VJW) 登錄完成', checked: false },
+            { id: 4, text: '海外旅遊保險資料', checked: false },
+            { id: 5, text: '日圓現鈔', checked: false },
+            { id: 6, text: '由布院之森車票或JR Pass', checked: false },
+            { id: 7, text: '轉接頭與充電線', checked: false },
+        ];
+
+        function loadChecklist() {
+            const savedList = localStorage.getItem(LOCAL_STORAGE_KEY_CHECKLIST);
+            return savedList ? JSON.parse(savedList) : initialChecklist;
+        }
+
+        function saveChecklist(list) {
+            localStorage.setItem(LOCAL_STORAGE_KEY_CHECKLIST, JSON.stringify(list));
+        }
+
+        function renderChecklist() {
+            const list = loadChecklist();
+            const listEl = document.getElementById('checklist');
+            listEl.innerHTML = list.map(item => `
+                <li class="flex items-center p-2 bg-white rounded-lg shadow-sm">
+                    <input type="checkbox" id="check-${item.id}" ${item.checked ? 'checked' : ''} 
+                           onclick="toggleChecklist(${item.id})" class="w-5 h-5 text-accent-color focus:ring-accent-color border-gray-300 rounded mr-3">
+                    <label for="check-${item.id}" class="text-base ${item.checked ? 'line-through text-gray-500' : 'text-primary-color'}">
+                        ${item.text}
+                    </label>
+                </li>
+            `).join('');
+        }
+
+        function toggleChecklist(id) {
+            let list = loadChecklist();
+            const index = list.findIndex(item => item.id === id);
+            if (index !== -1) {
+                list[index].checked = !list[index].checked;
+                saveChecklist(list);
+                renderChecklist();
+            }
+        }
+
+        function loadMemo() {
+            const savedMemo = localStorage.getItem(LOCAL_STORAGE_KEY_MEMO) || '';
+            document.getElementById('memoInput').value = savedMemo;
+            renderMemoDisplay(savedMemo);
+        }
+
+        function saveMemo() {
+            const memoText = document.getElementById('memoInput').value;
+            localStorage.setItem(LOCAL_STORAGE_KEY_MEMO, memoText);
+            renderMemoDisplay(memoText);
+            displayMessage('備忘錄已儲存！');
+        }
+
+        function renderMemoDisplay(text) {
+            const displayEl = document.getElementById('memoDisplay');
+            // 處理備忘錄中的 URL 轉換為可點擊連結
+            let processedText = text.replace(/(https?:\/\/[^\s]+)/g, (url) => {
+                return `<a href="${url}" target="_blank" class="inline-block bg-sky-100 text-sky-700 py-1 px-2 rounded-full text-xs font-medium hover:bg-sky-200 transition duration-150 mt-1"><i class="fas fa-link mr-1"></i> 點擊連結</a>`;
+            });
+            displayEl.innerHTML = processedText;
+        }
+        
+        // --- 初始化應用程式 ---
+        function initApp() {
+            // 初始化 PLAN
+            renderPlan();
+            
+            // 初始化 GUIDE
+            renderGuide();
+
+            // 預設顯示 PLAN 頁面，並在切換時自動渲染其他頁面內容
+            showPage('plan');
+        }
+
+        window.onload = initApp;
+
+        setTimeout(() => {
+            console.log("提醒：所有記帳、清單資料都儲存在您的瀏覽器本地，請勿清空瀏覽器快取！");
+        }, 1000);
+        
+    </script>
+
+</body>
+</html>
